@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { Entry } from '../types';
 import { Scale, Ruler, Calendar, Clock } from 'lucide-react';
+import { growthPercentiles } from '../lib/growthStandards';
 import { GrowthChart } from '../components/GrowthChart';
 
 interface HistoryPageProps {
   entries: Entry[];
+  gender: string;
+  birthDate: string | null;
 }
 
 interface SelectedPoint {
@@ -20,10 +23,23 @@ const formatValue = (value: number, key: 'height' | 'weight'): string => {
   return `${value.toFixed(2)}kg`;
 };
 
-export const HistoryPage = ({ entries }: HistoryPageProps) => {
+export const HistoryPage = ({ entries, gender, birthDate }: HistoryPageProps) => {
   const [selectedHeightPoint, setSelectedHeightPoint] = useState<SelectedPoint | null>(null);
   const [selectedWeightPoint, setSelectedWeightPoint] = useState<SelectedPoint | null>(null);
 
+  const referenceLegend = gender === 'male' || gender === 'female' ? (
+    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
+      <span>WHO {gender === 'male' ? '男童' : '女童'}参考（0–5 岁）</span>
+      {growthPercentiles.map(({ label, color, dash }) => (
+        <span key={label} className="inline-flex items-center gap-1" style={{ color }}>
+          <svg width="18" height="8" aria-hidden="true">
+            <line x1="0" y1="4" x2="18" y2="4" stroke="currentColor" strokeWidth="2" strokeDasharray={dash} />
+          </svg>
+          {label}
+        </span>
+      ))}
+    </div>
+  ) : <p className="text-xs text-slate-600 mt-1">在「我的」设置宝宝性别后可查看 WHO 参考线</p>;
   const sortedEntries = [...entries].sort((a, b) =>
     new Date(a.date).getTime() - new Date(b.date).getTime()
   );
@@ -60,6 +76,8 @@ export const HistoryPage = ({ entries }: HistoryPageProps) => {
             <svg className="w-full h-full" viewBox="0 0 300 130">
               <GrowthChart 
                 data={entriesWithHeight} 
+                gender={gender}
+                birthDate={birthDate}
                 keyType="height" 
                 color="#ec4899" 
                 gradientId="heightGradient" 
@@ -70,7 +88,8 @@ export const HistoryPage = ({ entries }: HistoryPageProps) => {
             <span>身高范围: {Math.min(...entriesWithHeight.map(e => e.height!))}-{Math.max(...entriesWithHeight.map(e => e.height!))}cm</span>
             <span>共 {entriesWithHeight.length} 条记录</span>
           </div>
-          <p className="text-xs text-gray-400 mt-1">点击数据点可查看详情</p>
+          <p className="text-xs text-gray-400 mt-1">点击实测点查看数值和参考差异</p>
+          {referenceLegend}
         </div>
       ) : (
         <div className="bg-white rounded-2xl shadow-sm p-4">
@@ -114,6 +133,8 @@ export const HistoryPage = ({ entries }: HistoryPageProps) => {
             <svg className="w-full h-full" viewBox="0 0 300 130">
               <GrowthChart 
                 data={entriesWithWeight} 
+                gender={gender}
+                birthDate={birthDate}
                 keyType="weight" 
                 color="#8b5cf6" 
                 gradientId="weightGradient" 
@@ -124,7 +145,8 @@ export const HistoryPage = ({ entries }: HistoryPageProps) => {
             <span>体重范围: {Math.min(...entriesWithWeight.map(e => e.weight!))}-{Math.max(...entriesWithWeight.map(e => e.weight!))}kg</span>
             <span>共 {entriesWithWeight.length} 条记录</span>
           </div>
-          <p className="text-xs text-gray-400 mt-1">点击数据点可查看详情</p>
+          <p className="text-xs text-gray-400 mt-1">点击实测点查看数值和参考差异</p>
+          {referenceLegend}
         </div>
       ) : (
         <div className="bg-white rounded-2xl shadow-sm p-4">

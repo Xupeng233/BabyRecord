@@ -17,6 +17,7 @@ interface ProfilePageProps {
   onUpdateBirthDate: (date: string) => void;
   onFamilyClick: () => void;
   onUpdateBabyName: (name: string) => void;
+  onProfileSaved: () => void;
 }
 
 const PROFILE_FIELD_MAP: Record<string, string> = {
@@ -35,6 +36,7 @@ export const ProfilePage = ({
   onUpdateBirthDate,
   onFamilyClick,
   onUpdateBabyName,
+  onProfileSaved,
 }: ProfilePageProps) => {
   const [profile, setProfile] = useState<Profile>(() => {
     const cached = localStorage.getItem('baby_profile');
@@ -100,6 +102,8 @@ export const ProfilePage = ({
     if (error) {
       console.error('Save profile error:', error);
       loadProfile();
+    } else {
+      onProfileSaved();
     }
   };
 

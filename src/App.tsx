@@ -366,7 +366,7 @@ function App() {
               </div>
             </div>
           </header>
-          <HistoryPage entries={entries} />
+          <HistoryPage entries={entries} gender={profile.babyGender} birthDate={settings?.birthDate ?? null} />
         </>
       );
     }
@@ -381,6 +381,7 @@ function App() {
         onUpdateBirthDate={handleSaveBirthDate}
         onFamilyClick={() => setCurrentPage('family')}
         onUpdateBabyName={handleUpdateProfile}
+        onProfileSaved={() => loadProfile(user.id)}
       />
     );
   };
