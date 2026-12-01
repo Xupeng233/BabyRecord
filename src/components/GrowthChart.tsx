@@ -14,66 +14,47 @@ interface GrowthChartProps {
   gradientId: string;
 }
 
+const plotLeft = 58;
+const plotRight = 272;
+const plotTop = 15;
+const plotBottom = 100;
+
 const createSmoothCurve = (points: { x: number; y: number }[]): string => {
-  if (points.length < 2) return '';
-  if (points.length === 2) {
-    return `M ${points[0].x} ${points[0].y} L ${points[1].x} ${points[1].y}`;
-  }
+  const slopes = points.slice(1).map((point, index) =>
+    (point.y - points[index].y) / (point.x - points[index].x)
+  );
+  const lastIndex = points.length - 1;
+  const tangents = points.map((_, index) => {
+    if (index === 0) return slopes[0];
+    if (index === lastIndex) return slopes[lastIndex - 1];
+    const before = slopes[index - 1];
+    const after = slopes[index];
+    // Flatten the tangent at a peak, valley, or plateau to avoid overshoot.
+    if (before * after <= 0) return 0;
+    return (2 * before * after) / (before + after);
+  });
 
   const path = ['M', points[0].x, points[0].y];
-  
-  for (let i = 0; i < points.length - 1; i++) {
-    const p0 = i === 0 ? points[i] : points[i - 1];
-    const p1 = points[i];
-    const p2 = points[i + 1];
-    const p3 = i === points.length - 2 ? p2 : points[i + 2];
-    
-    const cp1x = p1.x + (p2.x - p0.x) / 6;
-    const cp1y = p1.y + (p2.y - p0.y) / 6;
-    const cp2x = p2.x - (p3.x - p1.x) / 6;
-    const cp2y = p2.y - (p3.y - p1.y) / 6;
-    
-    path.push('C', cp1x, cp1y, cp2x, cp2y, p2.x, p2.y);
+  for (let index = 0; index < lastIndex; index++) {
+    const start = points[index];
+    const end = points[index + 1];
+    const offset = (end.x - start.x) / 3;
+    path.push(
+      'C',
+      start.x + offset, start.y + offset * tangents[index],
+      end.x - offset, end.y - offset * tangents[index + 1],
+      end.x, end.y,
+    );
   }
-  
   return path.join(' ');
 };
 
 const generateYAxisTicks = (min: number, max: number, key: 'height' | 'weight') => {
-  if (key === 'height') {
-    const niceStep = 5;
-    const niceMin = Math.floor(min / niceStep) * niceStep;
-    const niceMax = Math.ceil(max / niceStep) * niceStep;
-    const ticks = [];
-    for (let val = niceMin; val <= niceMax; val += niceStep) {
-      ticks.push(val);
-    }
-    if (ticks.length > 7) {
-      return generateYAxisTicks(min, max, key);
-    }
-    return ticks;
-  }
-  
-  const range = max - min;
-  let niceStep;
-  
-  if (range < 2) {
-    niceStep = 0.5;
-  } else if (range < 5) {
-    niceStep = 1;
-  } else {
-    niceStep = 2;
-  }
-  
-  const niceMin = Math.floor(min / niceStep) * niceStep;
-  const niceMax = Math.ceil(max / niceStep) * niceStep;
-  const ticks = [];
-  
-  for (let val = niceMin; val <= niceMax; val += niceStep) {
-    ticks.push(val);
-  }
-  
-  return ticks;
+  const minimumStep = key === 'height' ? 5 : 0.5;
+  const step = Math.max(minimumStep, Math.ceil((max - min) / (5 * minimumStep)) * minimumStep);
+  const first = Math.floor(min / step);
+  const last = Math.ceil(max / step);
+  return Array.from({ length: last - first + 1 }, (_, index) => (first + index) * step);
 };
 
 const formatValue = (value: number, key: 'height' | 'weight'): string => {
@@ -85,32 +66,26 @@ const formatValue = (value: number, key: 'height' | 'weight'): string => {
 
 export const GrowthChart = ({ data, keyType, color, gradientId }: GrowthChartProps) => {
   const [selectedPoint, setSelectedPoint] = useState<SelectedPoint | null>(null);
-  
+
   const values = data.map(e => e[keyType]!);
   const minVal = Math.min(...values);
   const maxVal = Math.max(...values);
   const range = maxVal - minVal || 1;
   const padding = range * 0.1;
-  const adjustedMin = minVal - padding;
-  const adjustedMax = maxVal + padding;
-  const adjustedRange = adjustedMax - adjustedMin;
-  
-  const points = data.map((entry, index) => {
-    const x = (index / (data.length - 1)) * 250 + 50;
-    const normalizedY = (entry[keyType]! - adjustedMin) / adjustedRange;
-    const y = 100 - normalizedY * 70;
-    return { x, y, entry };
-  });
+  const yTicks = generateYAxisTicks(minVal - padding, maxVal + padding, keyType);
+  const axisMin = yTicks[0];
+  const axisMax = yTicks[yTicks.length - 1];
+  const getY = (value: number) =>
+    plotBottom - ((value - axisMin) / (axisMax - axisMin)) * (plotBottom - plotTop);
 
-  const yTicks = generateYAxisTicks(adjustedMin, adjustedMax, keyType);
-  
+  const points = data.map((entry, index) => ({
+    x: plotLeft + (index / (data.length - 1)) * (plotRight - plotLeft),
+    y: getY(entry[keyType]!),
+    entry,
+  }));
+
   const linePath = createSmoothCurve(points);
-  const areaPath = `${linePath} L ${points[points.length - 1].x} 100 L ${points[0].x} 100 Z`;
-
-  const getY = (val: number) => {
-    const normalizedY = (val - adjustedMin) / adjustedRange;
-    return 100 - normalizedY * 70;
-  };
+  const areaPath = `${linePath} L ${plotRight} ${plotBottom} L ${plotLeft} ${plotBottom} Z`;
 
   const handlePointClick = (entry: Entry) => {
     const value = entry[keyType]!;
@@ -129,20 +104,20 @@ export const GrowthChart = ({ data, keyType, color, gradientId }: GrowthChartPro
           <stop offset="100%" stopColor={color} stopOpacity="0.05" />
         </linearGradient>
       </defs>
-      
-      <rect x="50" y="15" width="250" height="85" fill="none" stroke="#e5e7eb" strokeWidth="1" />
-      
+
+      <rect x={plotLeft} y={plotTop} width={plotRight - plotLeft} height={plotBottom - plotTop} fill="none" stroke="#e5e7eb" strokeWidth="1" />
+
       {yTicks.map((tick, index) => {
         const y = getY(tick);
         return (
           <g key={`y-grid-${index}`}>
-            <line x1="50" y1={y} x2="300" y2={y} stroke="#f0f0f0" strokeWidth="1" />
-            <line x1="45" y1={y} x2="50" y2={y} stroke="#9ca3af" strokeWidth="1.5" />
-            <text 
-              x="40" 
-              y={y + 4} 
-              textAnchor="end" 
-              fontSize="12" 
+            <line x1={plotLeft} y1={y} x2={plotRight} y2={y} stroke="#f0f0f0" strokeWidth="1" />
+            <line x1={plotLeft - 4} y1={y} x2={plotLeft} y2={y} stroke="#9ca3af" strokeWidth="1.5" />
+            <text
+              x={plotLeft - 7}
+              y={y + 4}
+              textAnchor="end"
+              fontSize="10"
               fontWeight="500"
               fill="#4b5563"
             >
@@ -151,30 +126,23 @@ export const GrowthChart = ({ data, keyType, color, gradientId }: GrowthChartPro
           </g>
         );
       })}
-      
+
       {(() => {
-        let displayIndices: number[];
-        
-        if (data.length <= 5) {
-          displayIndices = Array.from({ length: data.length }, (_, i) => i);
-        } else if (data.length <= 10) {
-          displayIndices = [0, Math.floor(data.length / 2), data.length - 1];
-        } else {
-          const step = Math.max(1, Math.floor(data.length / 4));
-          displayIndices = [0, step, Math.floor(data.length / 2), Math.floor(data.length - step), data.length - 1];
-          displayIndices = [...new Set(displayIndices)];
-        }
-        
+        const labelCount = Math.min(data.length, 5);
+        const displayIndices = Array.from({ length: labelCount }, (_, index) =>
+          Math.round(index * (data.length - 1) / (labelCount - 1))
+        );
+
         return displayIndices.map((index) => {
-          const x = (index / (data.length - 1)) * 250 + 50;
+          const { x } = points[index];
           return (
             <g key={`x-tick-${index}`}>
               <line x1={x} y1="100" x2={x} y2="108" stroke="#9ca3af" strokeWidth="1.5" />
-              <text 
-                x={x} 
-                y="122" 
-                textAnchor="middle" 
-                fontSize="12" 
+              <text
+                x={x}
+                y="122"
+                textAnchor="middle"
+                fontSize="10"
                 fontWeight="500"
                 fill="#4b5563"
               >
@@ -184,35 +152,36 @@ export const GrowthChart = ({ data, keyType, color, gradientId }: GrowthChartPro
           );
         });
       })()}
-      
+
       <path d={areaPath} fill={`url(#${gradientId})`} />
-      <path 
-        d={linePath} 
-        fill="none" 
-        stroke={color} 
-        strokeWidth="3" 
-        strokeLinecap="round" 
+      <path
+        d={linePath}
+        fill="none"
+        stroke={color}
+        strokeWidth="2"
+        strokeLinecap="round"
         strokeLinejoin="round"
       />
       {points.map((point) => {
         const isSelected = selectedPoint?.entry.id === point.entry.id;
         return (
-          <g key={point.entry.id} style={{ pointerEvents: 'auto' }}>
-            <circle 
-              cx={point.x} 
-              cy={point.y} 
-              r={isSelected ? 8 : 5} 
-              fill="white" 
-              stroke={color} 
-              strokeWidth={isSelected ? 3 : 2}
-              style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}
-              onClick={() => handlePointClick(point.entry)}
+          <g key={point.entry.id} style={{ cursor: 'pointer' }} onClick={() => handlePointClick(point.entry)}>
+            <circle cx={point.x} cy={point.y} r="6" fill="transparent" />
+            <circle
+              cx={point.x}
+              cy={point.y}
+              r={isSelected ? 3.5 : 1.75}
+              fill={isSelected ? "white" : color}
+              stroke={color}
+              strokeWidth={isSelected ? 1.5 : 0}
+              style={{ transition: 'all 0.2s ease' }}
             />
-            <circle 
-              cx={point.x} 
-              cy={point.y} 
-              r={isSelected ? 3 : 2} 
+            <circle
+              cx={point.x}
+              cy={point.y}
+              r={isSelected ? 1.25 : 0}
               fill={color}
+              pointerEvents="none"
             />
           </g>
         );
@@ -220,36 +189,40 @@ export const GrowthChart = ({ data, keyType, color, gradientId }: GrowthChartPro
       {selectedPoint && (() => {
         const selectedPointData = points.find(p => p.entry.id === selectedPoint.entry.id);
         if (!selectedPointData) return null;
+        const labelX = selectedPointData.x + 80 <= 296
+          ? selectedPointData.x + 10
+          : selectedPointData.x - 80;
+        const labelY = Math.max(4, selectedPointData.y - 25);
         return (
           <g style={{ pointerEvents: 'none' }}>
             <line x1={selectedPointData.x} y1={selectedPointData.y} x2={selectedPointData.x} y2="100" stroke={color} strokeWidth="1" strokeDasharray="3,3" />
-            <line x1="50" y1={selectedPointData.y} x2={selectedPointData.x} y2={selectedPointData.y} stroke={color} strokeWidth="1" strokeDasharray="3,3" />
-            <rect 
-              x={selectedPointData.x + 10} 
-              y={selectedPointData.y - 25} 
-              width="70" 
-              height="40" 
-              rx="4" 
-              fill="white" 
+            <line x1={plotLeft} y1={selectedPointData.y} x2={selectedPointData.x} y2={selectedPointData.y} stroke={color} strokeWidth="1" strokeDasharray="3,3" />
+            <rect
+              x={labelX}
+              y={labelY}
+              width="70"
+              height="40"
+              rx="4"
+              fill="white"
               stroke={color}
               strokeWidth="1"
               filter="drop-shadow(0 2px 4px rgba(0,0,0,0.1))"
             />
-            <text 
-              x={selectedPointData.x + 45} 
-              y={selectedPointData.y - 10} 
-              textAnchor="middle" 
-              fontSize="12" 
+            <text
+              x={labelX + 35}
+              y={labelY + 15}
+              textAnchor="middle"
+              fontSize="10"
               fontWeight="600"
               fill={color}
             >
               {formatValue(selectedPointData.entry[keyType]!, keyType)}
             </text>
-            <text 
-              x={selectedPointData.x + 45} 
-              y={selectedPointData.y + 5} 
-              textAnchor="middle" 
-              fontSize="9" 
+            <text
+              x={labelX + 35}
+              y={labelY + 30}
+              textAnchor="middle"
+              fontSize="9"
               fill="#6b7280"
             >
               {selectedPointData.entry.daysOld}天

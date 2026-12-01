@@ -57,7 +57,7 @@ export const HistoryPage = ({ entries }: HistoryPageProps) => {
             </div>
           )}
           <div className="relative h-64">
-            <svg className="w-full h-full" viewBox="0 0 300 130" preserveAspectRatio="none">
+            <svg className="w-full h-full" viewBox="0 0 300 130">
               <GrowthChart 
                 data={entriesWithHeight} 
                 keyType="height" 
@@ -111,7 +111,7 @@ export const HistoryPage = ({ entries }: HistoryPageProps) => {
             </div>
           )}
           <div className="relative h-64">
-            <svg className="w-full h-full" viewBox="0 0 300 130" preserveAspectRatio="none">
+            <svg className="w-full h-full" viewBox="0 0 300 130">
               <GrowthChart 
                 data={entriesWithWeight} 
                 keyType="weight" 
