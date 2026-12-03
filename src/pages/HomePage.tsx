@@ -5,12 +5,13 @@ import { EntryCard } from '../components/EntryCard';
 interface HomePageProps {
   entries: Entry[];
   onAddClick: () => void;
+  onMark: (id: string, title: string | null) => Promise<boolean>;
   onDelete: (id: string) => void;
   onEntryClick: (entry: Entry) => void;
   isLoggedIn: boolean;
 }
 
-export const HomePage = ({ entries, onAddClick, onDelete, onEntryClick, isLoggedIn }: HomePageProps) => {
+export const HomePage = ({ entries, onMark, onAddClick, onDelete, onEntryClick, isLoggedIn }: HomePageProps) => {
   if (!isLoggedIn) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center h-full text-gray-400 pb-24">
@@ -51,6 +52,7 @@ export const HomePage = ({ entries, onAddClick, onDelete, onEntryClick, isLogged
             <EntryCard
               key={entry.id}
               entry={entry}
+              onMark={onMark}
               onDelete={onDelete}
               onClick={onEntryClick}
             />

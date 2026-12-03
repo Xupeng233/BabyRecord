@@ -19,6 +19,7 @@ export const entriesService = {
       weight: row.weight,
       createdAt: row.created_at,
       recordedBy: row.recorded_by,
+      milestone: row.milestone ?? null,
     }));
   },
 
@@ -35,6 +36,7 @@ export const entriesService = {
         days_old: entry.daysOld,
         height: entry.height,
         weight: entry.weight,
+        milestone: entry.milestone ?? null,
       })
       .select()
       .single();
@@ -49,11 +51,13 @@ export const entriesService = {
       weight: data.weight,
       createdAt: data.created_at,
       recordedBy: data.recorded_by,
+      milestone: data.milestone ?? null,
     };
   },
 
   async update(id: string, entry: Partial<Entry>): Promise<Entry> {
-    const updateData: any = {};
+    const updateData: Record<string, unknown> = {};
+    if (entry.milestone !== undefined) updateData.milestone = entry.milestone;
     if (entry.date !== undefined) updateData.date = entry.date;
     if (entry.daysOld !== undefined) updateData.days_old = entry.daysOld;
     if (entry.photoUrls !== undefined) updateData.photo_urls = entry.photoUrls;
@@ -77,6 +81,7 @@ export const entriesService = {
       weight: data.weight,
       createdAt: data.created_at,
       recordedBy: data.recorded_by,
+      milestone: data.milestone ?? null,
     };
   },
 

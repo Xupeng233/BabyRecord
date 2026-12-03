@@ -7,6 +7,7 @@ export interface Entry {
   weight?: number;
   createdAt: string;
   recordedBy?: string;
+  milestone?: string | null;
 }
 
 export interface Settings {

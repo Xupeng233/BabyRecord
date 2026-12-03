@@ -112,7 +112,6 @@ function App() {
     try {
       const data = await entriesService.getAll(userId);
       setEntries(data);
-      localStorage.setItem('baby_entries', JSON.stringify(data));
     } catch (err) {
       console.error('Failed to load entries:', err);
     }
@@ -143,64 +142,63 @@ function App() {
     }
   }, [user, addToast]);
 
-  const handleSaveEntry = useCallback(async (entry: Omit<Entry, 'id' | 'createdAt'>, files: File[]) => {
-    if (!user) return;
+  const [saving, setSaving] = useState(false);
 
-    const optimisticEntry: Entry = {
-      ...entry,
-      id: 'temp_' + Date.now(),
-      createdAt: new Date().toISOString(),
-    };
-    const newEntries = [optimisticEntry, ...entries];
-    setEntries(newEntries);
-    localStorage.setItem('baby_entries', JSON.stringify(newEntries));
-    setCurrentPage('home');
+  useEffect(() => {
+    if (user) localStorage.setItem('baby_entries', JSON.stringify(entries));
+  }, [entries, user]);
 
+  const handleMark = async (id: string, milestone: string | null) => {
     try {
-      const urls = await storageService.uploadPhotos(user.id, files);
-      const entryWithUrls = { ...entry, photoUrls: urls };
-      const newEntry = await entriesService.add(user.id, entryWithUrls);
-      const updatedEntries = newEntries.map(e => e.id === optimisticEntry.id ? newEntry : e);
-      setEntries(updatedEntries);
-      localStorage.setItem('baby_entries', JSON.stringify(updatedEntries));
+      const updated = await entriesService.update(id, { milestone });
+      setEntries(current => current.map(entry => entry.id === id ? updated : entry));
+      return true;
+    } catch {
+      addToast('里程碑保存失败，请重试', 'error');
+      return false;
+    }
+  };
+
+  const handleSaveEntry = async (entry: Omit<Entry, 'id' | 'createdAt'>, files: File[]) => {
+    if (!user || saving) return;
+    setSaving(true);
+    try {
+      const photoUrls = await storageService.uploadPhotos(user.id, files);
+      const saved = await entriesService.add(user.id, { ...entry, photoUrls });
+      setEntries(current => [saved, ...current.filter(item => item.id !== saved.id)]);
+      setCurrentPage('home');
       addToast('记录同步成功');
-    } catch (err) {
-      console.error('Save entry error:', err);
-      const filteredEntries = entries.filter(e => e.id !== optimisticEntry.id);
-      setEntries(filteredEntries);
-      localStorage.setItem('baby_entries', JSON.stringify(filteredEntries));
+    } catch {
       addToast('记录同步失败，请重试', 'error');
+    } finally {
+      setSaving(false);
     }
-  }, [user, addToast, entries]);
+  };
 
-  const handleUpdateEntry = useCallback(async (id: string, updates: Partial<Entry>, newFiles: File[]) => {
-    const updatedEntries = entries.map(e => e.id === id ? { ...e, ...updates } : e);
-    setEntries(updatedEntries);
-    localStorage.setItem('baby_entries', JSON.stringify(updatedEntries));
-    setCurrentPage(null);
-
+  const handleUpdateEntry = async (id: string, updates: Partial<Entry>, newFiles: File[]) => {
+    if (!user || saving) return;
+    setSaving(true);
     try {
-      let finalUpdates = { ...updates };
-      if (newFiles.length > 0) {
-        const newUrls = await storageService.uploadPhotos(user.id, newFiles);
-        finalUpdates.photoUrls = [...(updates.photoUrls || []), ...newUrls];
+      const changes = { ...updates };
+      if (newFiles.length) {
+        const urls = await storageService.uploadPhotos(user.id, newFiles);
+        changes.photoUrls = [...(updates.photoUrls || []), ...urls];
       }
-      const updated = await entriesService.update(id, finalUpdates);
-      const syncedEntries = entries.map(e => e.id === id ? updated : e);
-      setEntries(syncedEntries);
-      localStorage.setItem('baby_entries', JSON.stringify(syncedEntries));
+      const updated = await entriesService.update(id, changes);
+      setEntries(current => current.map(entry => entry.id === id ? updated : entry));
+      setCurrentPage(null);
       addToast('修改同步成功');
-    } catch (err) {
-      console.error('Update entry error:', err);
+    } catch {
       addToast('修改同步失败，请重试', 'error');
+    } finally {
+      setSaving(false);
     }
-  }, [user, addToast, entries]);
+  };
 
   const handleDeleteEntry = useCallback(async (id: string) => {
     const entry = entries.find(e => e.id === id);
     const filteredEntries = entries.filter(e => e.id !== id);
     setEntries(filteredEntries);
-    localStorage.setItem('baby_entries', JSON.stringify(filteredEntries));
     setCurrentPage(null);
     setSelectedEntry(null);
 
@@ -352,6 +350,7 @@ function App() {
           />
           <TimeInfo settings={settings} />
           <HomePage
+            onMark={handleMark}
             entries={entries}
             onAddClick={() => setCurrentPage('add')}
             onDelete={handleDeleteEntry}
@@ -376,7 +375,7 @@ function App() {
               </div>
             </div>
           </header>
-          <HistoryPage entries={entries} gender={profile.babyGender} birthDate={settings?.birthDate ?? null} />
+          <HistoryPage onMark={handleMark} entries={entries} gender={profile.babyGender} birthDate={settings?.birthDate ?? null} />
         </>
       );
     }
@@ -401,7 +400,8 @@ function App() {
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
       <div className="flex-1 pb-20">
-        {renderContent()}
+        {saving && <p role="status" className="fixed top-3 left-1/2 -translate-x-1/2 z-50 rounded-full bg-gray-800 px-4 py-2 text-sm text-white">正在保存…</p>}
+        <fieldset disabled={saving} className="min-w-0">{renderContent()}</fieldset>
       </div>
 
       {showBottomTab && (

@@ -89,14 +89,15 @@ export function FamilySharing({ userId }: { userId: string }) {
       <button disabled={busy} onClick={() => { setBaby(null); setAdding(false); void refresh(); }}>← 返回共享列表</button>
       <h3>{baby.baby_name || '宝宝'} · {baby.birth_date} 出生</h3>
       {adding ? <fieldset disabled={busy}>
-        <AddEntryPage userId={userId} birthDate={baby.birth_date} onSave={save} onBack={() => setAdding(false)} />
+        <AddEntryPage allowMilestone={false} userId={userId} birthDate={baby.birth_date} onSave={save} onBack={() => setAdding(false)} />
       </fieldset> : <>
         <button className="text-primary-700" disabled={busy} onClick={() => setAdding(true)}>＋ 添加成长记录</button>
         <button className="ml-5" disabled={busy} onClick={() => open(baby)}>刷新</button>
         {!rows.length && <p>暂无可查看的记录</p>}
         {rows.map(row => <article key={row.id} className="border-t pt-3 space-y-2">
           <p>{row.date} · {row.author || '档案主人'}</p>
-          <p>{row.height && row.height + ' cm'} {row.weight && row.weight + ' kg'} {row.milestone}</p>
+          <p>{row.height && row.height + ' cm'} {row.weight && row.weight + ' kg'}</p>
+          {row.milestone && <p className="whitespace-pre-wrap break-words">{row.milestone}</p>}
           <div className="flex gap-2 overflow-x-auto">
             {[row.photos].flat().filter(url => typeof url === 'string' && url.startsWith('https://')).map(url =>
               <a key={url} href={url} target="_blank" rel="noreferrer"><img loading="lazy" className="h-28 min-w-28 object-cover rounded-lg" src={url} alt="成长照片" /></a>)}

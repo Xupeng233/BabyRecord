@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import { normalizeMilestone } from '../lib/milestone';
+import { MilestoneField } from '../components/MilestoneField';
 import { ArrowLeft } from 'lucide-react';
 import { PhotoUploader, PendingPhoto } from '../components/PhotoUploader';
 import { DatePicker } from '../components/DatePicker';
@@ -8,13 +10,15 @@ import { Entry } from '../types';
 interface AddEntryPageProps {
   birthDate: string;
   userId: string;
+  allowMilestone?: boolean;
   onSave: (entry: Omit<Entry, 'id' | 'createdAt'>, files: File[]) => void;
   onBack: () => void;
 }
 
-export const AddEntryPage = ({ birthDate, userId, onSave, onBack }: AddEntryPageProps) => {
+export const AddEntryPage = ({ birthDate, userId, allowMilestone = true, onSave, onBack }: AddEntryPageProps) => {
   const [date, setDate] = useState('');
   const [pendingPhotos, setPendingPhotos] = useState<PendingPhoto[]>([]);
+  const [milestone, setMilestone] = useState<string | null>(null);
   const [height, setHeight] = useState('');
   const [weight, setWeight] = useState('');
   const { calculateDaysOld, formatDate, getTodayString } = useAgeCalculator();
@@ -36,6 +40,7 @@ export const AddEntryPage = ({ birthDate, userId, onSave, onBack }: AddEntryPage
       date,
       photoUrls: [],
       daysOld,
+      milestone: normalizeMilestone(milestone),
       height: parseFloat(height),
       weight: parseFloat(weight),
     };
@@ -81,6 +86,8 @@ export const AddEntryPage = ({ birthDate, userId, onSave, onBack }: AddEntryPage
             onPhotosChange={() => {}}
           />
         </div>
+
+        {allowMilestone && <MilestoneField value={milestone} onChange={setMilestone} />}
 
         <div className="bg-gradient-to-r from-primary-100 to-accent-100 rounded-2xl p-6">
           <p className="text-sm text-gray-600 mb-2 font-medium">宝宝日龄</p>

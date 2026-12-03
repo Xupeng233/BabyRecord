@@ -79,6 +79,8 @@ export const PhotoUploader = ({ existingUrls, pendingPhotos, onPendingChange, on
               className="w-full h-full object-cover"
             />
             <button
+              type="button"
+              aria-label={`移除照片 ${index + 1}`}
               onClick={() => handleRemoveExisting(index)}
               className="absolute top-1 right-1 p-1 bg-black/50 text-white rounded-full hover:bg-black/70 transition-colors"
             >
@@ -95,6 +97,8 @@ export const PhotoUploader = ({ existingUrls, pendingPhotos, onPendingChange, on
               className="w-full h-full object-cover"
             />
             <button
+              type="button"
+              aria-label={`移除新照片 ${index + 1}`}
               onClick={() => handleRemovePending(index)}
               className="absolute top-1 right-1 p-1 bg-black/50 text-white rounded-full hover:bg-black/70 transition-colors"
             >
@@ -105,31 +109,34 @@ export const PhotoUploader = ({ existingUrls, pendingPhotos, onPendingChange, on
             </span>
           </div>
         ))}
-
-        {canAdd && (
-          <div className="aspect-square rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 flex flex-col items-center justify-center gap-2 hover:border-primary-400 hover:bg-primary-50 transition-colors">
-            <label
-              htmlFor="photo-capture-multi"
-              className="flex flex-col items-center gap-1 p-2 rounded-lg bg-primary-100 text-primary-600 hover:bg-primary-200 transition-colors cursor-pointer"
-            >
-              <Camera className="w-6 h-6" />
-              <span className="text-xs font-medium">拍照</span>
-            </label>
-            <span className="text-gray-400 text-xs">或</span>
-            <label
-              htmlFor="photo-upload-multi"
-              className="flex flex-col items-center gap-1 p-2 rounded-lg bg-accent-100 text-accent-600 hover:bg-accent-200 transition-colors cursor-pointer"
-            >
-              <Image className="w-6 h-6" />
-              <span className="text-xs font-medium">相册</span>
-            </label>
-          </div>
-        )}
       </div>
+
+      {canAdd && (
+        <div className={totalCount ? 'mt-3' : ''}>
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => captureInputRef.current?.click()}
+              className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-primary-200 bg-primary-50 text-sm font-medium text-primary-700 transition-colors hover:bg-primary-100 active:bg-primary-200"
+            >
+              <Camera className="h-5 w-5" aria-hidden="true" />
+              拍照
+            </button>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-violet-200 bg-violet-50 text-sm font-medium text-violet-700 transition-colors hover:bg-violet-100 active:bg-violet-200"
+            >
+              <Image className="h-5 w-5" aria-hidden="true" />
+              从相册选择
+            </button>
+          </div>
+        </div>
+      )}
+
 
       <input
         ref={fileInputRef}
-        id="photo-upload-multi"
         type="file"
         accept="image/*"
         multiple
@@ -138,7 +145,6 @@ export const PhotoUploader = ({ existingUrls, pendingPhotos, onPendingChange, on
       />
       <input
         ref={captureInputRef}
-        id="photo-capture-multi"
         type="file"
         accept="image/*"
         capture="environment"

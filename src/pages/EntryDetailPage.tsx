@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { normalizeMilestone } from '../lib/milestone';
+import { MilestoneField } from '../components/MilestoneField';
 import { ArrowLeft, Trash2 } from 'lucide-react';
 import { PhotoUploader, PendingPhoto } from '../components/PhotoUploader';
 import { DatePicker } from '../components/DatePicker';
@@ -15,9 +17,10 @@ interface EntryDetailPageProps {
 }
 
 export const EntryDetailPage = ({ entry, birthDate, userId, onSave, onDelete, onBack }: EntryDetailPageProps) => {
-  const [date, setDate] = useState(entry.date);
+  const [date, setDate] = useState(entry.date?.slice(0, 10) ?? '');
   const [existingUrls, setExistingUrls] = useState<string[]>(entry.photoUrls || []);
   const [pendingPhotos, setPendingPhotos] = useState<PendingPhoto[]>([]);
+  const [milestone, setMilestone] = useState<string | null>(entry.milestone ?? null);
   const [height, setHeight] = useState(String(entry.height || ''));
   const [weight, setWeight] = useState(String(entry.weight || ''));
   const [hasChanges, setHasChanges] = useState(false);
@@ -45,6 +48,7 @@ export const EntryDetailPage = ({ entry, birthDate, userId, onSave, onDelete, on
       date,
       photoUrls: existingUrls,
       daysOld,
+      milestone: normalizeMilestone(milestone),
       height: parseFloat(height),
       weight: parseFloat(weight),
     }, pendingPhotos.map(p => p.file));
@@ -104,16 +108,20 @@ export const EntryDetailPage = ({ entry, birthDate, userId, onSave, onDelete, on
           />
         </div>
 
-        <div className="bg-gradient-to-r from-primary-100 to-accent-100 rounded-2xl p-6">
-          <p className="text-sm text-gray-600 mb-2 font-medium">宝宝日龄</p>
-          <div className="flex items-baseline gap-2">
-            <span className="text-5xl font-bold text-primary-700">{daysOld}</span>
-            <span className="text-xl text-gray-600">天</span>
+        <MilestoneField value={milestone} onChange={value => { setMilestone(value); setHasChanges(true); }} />
+
+        {date && (
+          <div className="bg-gradient-to-r from-primary-100 to-accent-100 rounded-2xl p-6">
+            <p className="text-sm text-gray-600 mb-2 font-medium">宝宝日龄</p>
+            <div className="flex items-baseline gap-2">
+              <span className="text-5xl font-bold text-primary-700">{daysOld}</span>
+              <span className="text-xl text-gray-600">天</span>
+            </div>
+            <p className="text-sm text-gray-500 mt-2">
+              {formatDate(date)} (距出生 {daysOld} 天)
+            </p>
           </div>
-          <p className="text-sm text-gray-500 mt-2">
-            {formatDate(date)} (距出生 {daysOld} 天)
-          </p>
-        </div>
+        )}
 
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-3">

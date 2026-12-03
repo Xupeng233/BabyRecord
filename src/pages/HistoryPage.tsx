@@ -7,11 +7,12 @@ import { Memories } from '../components/Memories';
 
 interface HistoryPageProps {
   entries: Entry[];
+  onMark: (id: string, title: string | null) => Promise<boolean>;
   gender: string;
   birthDate: string | null;
 }
 
-export const HistoryPage = ({ entries, gender, birthDate }: HistoryPageProps) => {
+export const HistoryPage = ({ entries, gender, birthDate, onMark }: HistoryPageProps) => {
   const referenceLegend = gender === 'male' || gender === 'female' ? (
     <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
       <span>WHO {gender === 'male' ? '男童' : '女童'}参考（0–5 岁）</span>
@@ -64,7 +65,7 @@ export const HistoryPage = ({ entries, gender, birthDate }: HistoryPageProps) =>
           </section>
         );
       })}
-      <Memories entries={sortedEntries} />
+      <Memories entries={sortedEntries} onMark={onMark} />
     </div>
   );
 };
