@@ -6,9 +6,10 @@ interface BirthDateModalProps {
   onClose: () => void;
   onSave: (birthDate: string) => void;
   currentDate?: string;
+  onShared?: () => void;
 }
 
-export const BirthDateModal = ({ isOpen, onClose, onSave, currentDate }: BirthDateModalProps) => {
+export const BirthDateModal = ({ isOpen, onClose, onSave, currentDate, onShared }: BirthDateModalProps) => {
   const [birthDate, setBirthDate] = useState(currentDate || '');
   const [error, setError] = useState('');
 
@@ -41,7 +42,7 @@ export const BirthDateModal = ({ isOpen, onClose, onSave, currentDate }: BirthDa
         <div className="flex items-center justify-between px-4 py-4 border-b border-gray-100">
           <h2 className="text-lg font-bold text-gray-800">设置出生日期</h2>
           <button
-            onClick={onClose}
+            onClick={onShared ?? onClose}
             className="p-2 hover:bg-gray-100 rounded-full transition-colors"
           >
             <X className="w-5 h-5 text-gray-500" />
@@ -73,6 +74,7 @@ export const BirthDateModal = ({ isOpen, onClose, onSave, currentDate }: BirthDa
             保存
           </button>
         </form>
+        {onShared && <button className="w-full pb-4 text-primary-700" onClick={onShared}>查看家人共享的档案</button>}
       </div>
     </div>
   );

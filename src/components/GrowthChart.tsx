@@ -1,3 +1,4 @@
+import { ageInDays, percentileLabel } from '../lib/growthInsights';
 import { useState } from 'react';
 import { getGrowthPercentile, growthPercentiles } from '../lib/growthStandards';
 import { Entry } from '../types';
@@ -70,9 +71,7 @@ const formatValue = (value: number, key: 'height' | 'weight'): string => {
 export const GrowthChart = ({ data, keyType, color, gradientId, gender, birthDate }: GrowthChartProps) => {
   const [selectedPoint, setSelectedPoint] = useState<SelectedPoint | null>(null);
 
-  const getAge = (entry: Entry) => birthDate
-    ? (Date.parse(entry.date.slice(0, 10)) - Date.parse(birthDate.slice(0, 10))) / 86400000
-    : entry.daysOld;
+  const getAge = (entry: Entry) => ageInDays(entry, birthDate);
   const references = growthPercentiles.map(percentile => ({
     ...percentile,
     values: data.map(entry => getGrowthPercentile(gender, keyType, getAge(entry), percentile.z)),
@@ -260,7 +259,7 @@ export const GrowthChart = ({ data, keyType, color, gradientId, gender, birthDat
               fontSize="9"
               fill="#6b7280"
             >
-              {Math.max(0, getAge(selectedPointData.entry))}天
+              {getAge(selectedPointData.entry)}天 {percentileLabel(gender, keyType, getAge(selectedPointData.entry), measurement)}
             </text>
             {comparisons.map(({ label, color: referenceColor, value }, row) => {
               const difference = Number((measurement - value).toFixed(keyType === 'height' ? 1 : 2));

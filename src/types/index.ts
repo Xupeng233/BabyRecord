@@ -6,6 +6,7 @@ export interface Entry {
   height?: number;
   weight?: number;
   createdAt: string;
+  recordedBy?: string;
 }
 
 export interface Settings {

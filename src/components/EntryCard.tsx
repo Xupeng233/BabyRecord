@@ -86,6 +86,7 @@ export const EntryCard = ({ entry, onDelete, onClick }: EntryCardProps) => {
             <p className="text-sm text-gray-600 font-medium">{formatDateShort(entry.date)}</p>
             <p className="text-xs text-gray-500 mt-1">{formatDate(entry.date)}</p>
             <div className="flex items-center gap-3 mt-1">
+              <span className="text-xs text-gray-500">{entry.recordedBy || '档案主人'}</span>
               {entry.height && (
                 <span className="text-xs text-primary-600 font-medium">身高 {entry.height}cm</span>
               )}

@@ -1,3 +1,4 @@
+import { FamilySharing } from './components/FamilySharing';
 import { useState, useCallback, useEffect } from 'react';
 import { Header } from './components/Header';
 import { TimeInfo } from './components/TimeInfo';
@@ -159,7 +160,7 @@ function App() {
       const urls = await storageService.uploadPhotos(user.id, files);
       const entryWithUrls = { ...entry, photoUrls: urls };
       const newEntry = await entriesService.add(user.id, entryWithUrls);
-      const updatedEntries = entries.map(e => e.id === optimisticEntry.id ? newEntry : e);
+      const updatedEntries = newEntries.map(e => e.id === optimisticEntry.id ? newEntry : e);
       setEntries(updatedEntries);
       localStorage.setItem('baby_entries', JSON.stringify(updatedEntries));
       addToast('记录同步成功');
@@ -273,6 +274,14 @@ function App() {
     );
   }
 
+  if (!settings && currentPage === 'family') {
+    return <main className="p-4 space-y-3">
+      <button onClick={() => setCurrentPage('home')}>← 设置自己的宝宝档案</button>
+      <FamilySharing key={user.id} userId={user.id} />
+      <button onClick={handleSignOut}>退出登录</button>
+    </main>;
+  }
+
   if (!settings) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
@@ -286,6 +295,7 @@ function App() {
         <BirthDateModal
           isOpen={true}
           onClose={() => {}}
+          onShared={() => setCurrentPage('family')}
           onSave={handleSaveBirthDate}
         />
         <Toast messages={toastMessages} onRemove={removeToast} />
@@ -325,7 +335,7 @@ function App() {
       return (
         <FamilyPage
           userId={user.id}
-          onBack={() => setCurrentPage(null)}
+          onBack={() => { setCurrentPage(null); void loadEntries(user.id); }}
         />
       );
     }

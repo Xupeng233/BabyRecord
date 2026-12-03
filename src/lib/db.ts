@@ -18,6 +18,7 @@ export const entriesService = {
       height: row.height,
       weight: row.weight,
       createdAt: row.created_at,
+      recordedBy: row.recorded_by,
     }));
   },
 
@@ -47,6 +48,7 @@ export const entriesService = {
       height: data.height,
       weight: data.weight,
       createdAt: data.created_at,
+      recordedBy: data.recorded_by,
     };
   },
 
@@ -74,6 +76,7 @@ export const entriesService = {
       height: data.height,
       weight: data.weight,
       createdAt: data.created_at,
+      recordedBy: data.recorded_by,
     };
   },
 
